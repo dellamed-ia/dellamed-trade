@@ -86,8 +86,22 @@
         d.pedir.slice(0, 10).forEach(function(k){ if(chaveValida(k)) out[k] = localStorage.getItem(k); });
         e.source.postMessage({ app:"trade-dellamed-site", dados: out }, e.origin);
       }
+      if(d.pedirLocal && e.source) pegarLocal(String(d.pedirLocal).slice(0, 40), e.source, e.origin);
     }catch(err){}
   });
+  /* ---------- LOCALIZACAO DA VISITA ----------
+     O sistema roda dentro desta pagina e o navegador nao deixa quem esta dentro
+     usar o GPS. Esta pagina pede a posicao (sempre nova: maximumAge 0) e devolve
+     so para quem pediu. Nada e guardado aqui. */
+  function pegarLocal(id, quem, origem){
+    function resp(x){ x.id = id; try{ quem.postMessage({ app:"trade-dellamed-site", local:x }, origem); }catch(e){} }
+    try{ quem.postMessage({ app:"trade-dellamed-site", localRecebido:id }, origem); }catch(e){}
+    if(!navigator.geolocation){ resp({ erro:"indisponivel" }); return; }
+    navigator.geolocation.getCurrentPosition(
+      function(p){ resp({ lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, ts:p.timestamp || Date.now() }); },
+      function(err){ resp({ erro:(err && err.code) || 2 }); },
+      { enableHighAccuracy:true, maximumAge:0, timeout:20000 });
+  }
   function conferir(){
     if(!jaRecebeu || document.hidden) return;
     clearTimeout(conferindo);
